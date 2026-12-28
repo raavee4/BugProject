@@ -10,7 +10,7 @@ namespace BugProject.Controllers;
 public sealed class CategoriesController(ICategoryService service) : ControllerBase
 {
     [HttpGet]
-    public Task<PagedResult<CategoryResponse>> List([FromQuery] PageQuery query, CancellationToken ct) => service.GetAllAsync(query, ct);
+    public Task<PagedResult<CategoryResponse>> List([FromQuery] PageQuery query, CancellationToken ct) => service.ListAsync(query, ct);
 
     [HttpGet("{id:guid}")]
     public Task<CategoryResponse> Get(Guid id, CancellationToken ct) => service.GetAsync(id, ct);
