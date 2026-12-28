@@ -1,5 +1,6 @@
-using System.Data;
 using BugProject.Application;
+using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace BugProject.Infrastructure.Persistence;
 
