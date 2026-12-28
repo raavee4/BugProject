@@ -1,0 +1,131 @@
+@host = http://localhost:5227
+# Replace IDs and versions with values returned by the preceding requests.
+@categoryId = 00000000-0000-0000-0000-000000000000
+@customerId = 00000000-0000-0000-0000-000000000000
+@productId = 00000000-0000-0000-0000-000000000000
+@orderId = 00000000-0000-0000-0000-000000000000
+@version = 00000000-0000-0000-0000-000000000000
+
+### Liveness (does not require the database)
+GET {{host}}/health/live
+
+### Readiness (requires the migrated schema)
+GET {{host}}/health/ready
+
+### OpenAPI document (Development only)
+GET {{host}}/openapi/v1.json
+
+### Create category
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Electronics",
+  "description": "Office and home electronics"
+}
+
+### Create customer
+POST {{host}}/api/customers
+Content-Type: application/json
+
+{
+  "name": "Acme Supplies",
+  "email": "orders@acme.example",
+  "phone": "+1-555-0100",
+  "shippingAddress": "100 Market Street, Seattle, WA",
+  "isActive": true
+}
+
+### Create product (starts with zero stock)
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "KEYBOARD-001",
+  "name": "Mechanical Keyboard",
+  "description": "USB office keyboard",
+  "categoryId": "{{categoryId}}",
+  "unitPrice": 79.99,
+  "reorderLevel": 5,
+  "isActive": true
+}
+
+### Add stock (use the product's current version)
+POST {{host}}/api/inventory/{{productId}}/adjustments
+Content-Type: application/json
+
+{
+  "version": "{{version}}",
+  "quantityDelta": 50,
+  "reason": "Initial warehouse receipt"
+}
+
+### Search and page products
+GET {{host}}/api/products?page=1&pageSize=20&search=keyboard&isActive=true
+
+### Update product (use its latest version)
+PUT {{host}}/api/products/{{productId}}
+Content-Type: application/json
+
+{
+  "version": "{{version}}",
+  "sku": "KEYBOARD-001",
+  "name": "Mechanical Keyboard",
+  "categoryId": "{{categoryId}}",
+  "unitPrice": 84.99,
+  "reorderLevel": 5,
+  "isActive": true
+}
+
+### Create draft order (does not reserve stock yet)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "discountPercent": 10,
+  "taxPercent": 8,
+  "notes": "Deliver during business hours",
+  "items": [
+    { "productId": "{{productId}}", "quantity": 2 }
+  ]
+}
+
+### Get the latest order and its version
+GET {{host}}/api/orders/{{orderId}}
+
+### Confirm order (use the draft order's version)
+POST {{host}}/api/orders/{{orderId}}/confirm
+Content-Type: application/json
+
+{ "version": "{{version}}" }
+
+### Ship order (use the confirmed order's NEW version)
+POST {{host}}/api/orders/{{orderId}}/ship
+Content-Type: application/json
+
+{ "version": "{{version}}" }
+
+### Alternative: cancel a draft/confirmed order (not a shipped order)
+POST {{host}}/api/orders/{{orderId}}/cancel
+Content-Type: application/json
+
+{ "version": "{{version}}", "reason": "Customer requested cancellation" }
+
+### Order filtering
+GET {{host}}/api/orders?status=Shipped&page=1&pageSize=20
+
+### Inventory movement history
+GET {{host}}/api/inventory/{{productId}}/movements?page=1&pageSize=20
+
+### Inventory valuation
+GET {{host}}/api/reports/inventory
+
+### Low-stock report
+GET {{host}}/api/reports/low-stock?page=1&pageSize=20
+
+### Shipped sales in a UTC interval [from, to)
+GET {{host}}/api/reports/sales?from=2026-01-01T00:00:00Z&to=2027-01-01T00:00:00Z
+
+### Delete an eligible draft/cancelled order
+DELETE {{host}}/api/orders/{{orderId}}?version={{version}}
